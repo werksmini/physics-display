@@ -1,4 +1,4 @@
-// Pool Day: the Pi's "Adult Swim" vignette, ported to the ESP32-S3 (no GPU).
+// Adult Swim: the Pi's "Adult Swim" vignette, ported to the ESP32-S3 (no GPU).
 //
 // This file and pool.cpp hold everything that isn't hardware: the wave simulation, the
 // swimmers, and the renderer. They compile on the board and on a desktop (host/), so the

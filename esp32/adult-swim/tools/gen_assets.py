@@ -1,6 +1,6 @@
 """Build the data the firmware can't afford to compute every frame, as C headers in src/.
 
-    python3 tools/gen_assets.py      (run from esp32/pool-day; needs numpy and pygame)
+    python3 tools/gen_assets.py      (run from esp32/adult-swim; needs numpy and pygame)
 
 - caustics.h: the dancing light on the pool floor. The Pi computes it per pixel in a
   shader; the ESP32 has no GPU, so here it is baked into a small seamless tile
@@ -95,7 +95,7 @@ def cards():
     pygame.init()
     pygame.display.set_mode((1, 1))
     from playground.brand import font, styled_text, title_card
-    brand = dict(name="Pool Day", font="Pacifico", size=72, tilt=4,
+    brand = dict(name="Adult Swim", font="Pacifico", size=68, tilt=4,
                  fill=((255, 255, 255), (184, 236, 250)), outline=(18, 98, 146), outline_width=6,
                  tagline="a quiet afternoon at the pool", art="waves", art_y=214)
     card = title_card(brand)

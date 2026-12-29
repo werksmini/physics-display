@@ -1,4 +1,4 @@
-// Pool Day: simulation and rendering. See pool.h for the overview.
+// Adult Swim: simulation and rendering. See pool.h for the overview.
 // Ported from physics-display/scenes/adultswim/scene.py (logic) and its fragment shader
 // (look). Numbers match the Pi version unless a comment says otherwise.
 #include "pool.h"

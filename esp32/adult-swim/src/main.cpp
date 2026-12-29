@@ -1,4 +1,4 @@
-// Pool Day on the Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2: CO5300 panel, CST820 touch).
+// Adult Swim on the Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2: CO5300 panel, CST820 touch).
 //
 // Board wiring (from Waveshare's own examples):
 //   panel  QSPI: CS 12, SCK 11, D0..D3 = 4, 5, 6, 7       (368 x 448 AMOLED, CO5300)
