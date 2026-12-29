@@ -13,6 +13,7 @@ Notes, setup guides and research live in the Notion workspace ("Physics Display 
 - `tools/make_previews.py` – regenerates each scene's `preview.png` and the gallery
 - `play.py` + `games/` – touch games for the 10.4" QLED (see below)
 - `demos/` – earlier standalone experiments
+- `esp32/` – ports to ESP32 boards with built-in screens: [Pool Day on the Waveshare 1.8" AMOLED](esp32/pool-day/README.md)
 - `config/` – known-good `config.txt` snippets, with OS version noted in each file
 
 ## Playground
