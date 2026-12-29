@@ -2,7 +2,7 @@
 
 A scene opts in with a BRAND dict, e.g.
 
-    BRAND = dict(name="Adult Swim", font="Pacifico", size=66,
+    BRAND = dict(name="Pool Day", font="Pacifico", size=66,
                  fill=((255, 255, 255), (190, 236, 250)), outline=(20, 104, 150),
                  tagline="a quiet afternoon at the pool", art="waves")
 

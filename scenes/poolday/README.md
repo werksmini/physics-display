@@ -1,4 +1,4 @@
-# Adult swim (GPU)
+# Pool Day (GPU)
 
 ![preview](preview.png)
 
@@ -36,7 +36,7 @@ Under the hood the edge is one "distance to the wall" function. It's positive in
 - keeping swimmers off the wall
 
 ```bash
-python run.py adultswim --gpu
+python run.py poolday --gpu
 ```
 
 ## How it works

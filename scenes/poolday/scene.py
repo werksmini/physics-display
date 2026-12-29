@@ -1,4 +1,4 @@
-"""Adult swim: the sunlit pool, a little closer in, with swimmers.
+"""Pool Day: the sunlit pool, a little closer in, with swimmers.
 
 You're the swimmer in the yellow cap, treading water. Tap anywhere in the
 water and you swim there (slow, head-up breaststroke), then tread again.
@@ -280,8 +280,8 @@ class Swimmer:
 
 
 class Scene(BaseScene):
-    TITLE = "Adult Swim"
-    BRAND = dict(name="Adult Swim", font="Pacifico", size=68, tilt=4,
+    TITLE = "Pool Day"
+    BRAND = dict(name="Pool Day", font="Pacifico", size=72, tilt=4,
                  fill=((255, 255, 255), (184, 236, 250)), outline=(18, 98, 146), outline_width=6,
                  tagline="a quiet afternoon at the pool", art="waves", art_y=214)
     GPU = True
@@ -857,7 +857,7 @@ class Scene(BaseScene):
                 hint = pygame.Surface((im.get_width() + 20, 28), pygame.SRCALPHA)
                 pygame.draw.rect(hint, (255, 255, 255, 170), hint.get_rect(), border_radius=10)
                 hint.blit(im, im.get_rect(center=(hint.get_width() // 2, 14)))
-                self._hint = gl.surface_texture(hint, "adultswim_hint")
+                self._hint = gl.surface_texture(hint, "poolday_hint")
             gl.blit_at(self._hint, (self.w - self._hint.w) // 2, self.h - 60, alpha=min(1.0, 8 - self.t))
 
     # ------------------------------------------------------------- preview
