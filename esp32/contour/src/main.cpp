@@ -19,10 +19,10 @@
 #define PANEL_HZ 40000000          // QSPI clock; Waveshare's default. Try 80000000 for more fps.
 #endif
 #ifndef TILT_X
-#define TILT_X 1                    // set to -1 if the water runs the wrong way left / right
+#define TILT_X -1                   // flip (to 1) if the water runs the wrong way left / right
 #endif
 #ifndef TILT_Y
-#define TILT_Y 1                    // set to -1 if it runs the wrong way up / down
+#define TILT_Y -1                   // flip (to 1) if it runs the wrong way up / down
 #endif
 #define PANEL_BRIGHTNESS 200
 

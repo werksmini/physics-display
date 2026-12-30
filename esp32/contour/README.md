@@ -2,7 +2,7 @@
 
 ![preview](preview.png)
 
-The bare-bones topo sand table from [TopoVisualzer](https://werksmini.github.io/TopoVisualzer/bare/), ported to the **Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2)**. It shows a black-and-white contour map, with an index line every fifth contour. You sculpt it with a finger and flood it with water.
+The bare-bones topo sand table from [TopoVisualzer](https://werksmini.github.io/TopoVisualzer/bare/), ported to the **Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2)**. It shows a contour map, shaded grey from near black in the lows to mid grey on the peaks, with an index line every fifth contour. You sculpt it with a finger and flood it with blue water.
 
 - **Press and hold** to raise the ground under your finger.
 - **Tap, then press and hold** to lower it. The board's touch chip only senses one finger, so this replaces the web version's two-finger press.
@@ -31,18 +31,18 @@ pio device monitor         # fps over USB serial
 
 The setup is the same as [Adult Swim](../adult-swim/README.md): Arduino core 3.3 (pioarduino 55.03.313) and Arduino_GFX 1.7.0.
 
-**If the water pours the wrong way**, add `-DTILT_X=-1` (left/right) or `-DTILT_Y=-1` (up/down) to `build_flags` in `platformio.ini` and rebuild. The motion sensor's axis signs haven't been checked on a real board yet.
+**If the water pours the wrong way**, add `-DTILT_X=1` (left/right) or `-DTILT_Y=1` (up/down) to `build_flags` in `platformio.ini` and rebuild. The default is `-1` for both, which was right on the first real board.
 
 ## How it works
 
 The web version draws in a GPU shader. This board has no GPU, so the same steps run on the CPU:
 
-- **Terrain:** a 92 × 112 heightfield (one value per 4 × 4 pixels), made from 5 octaves of value noise like the web version.
+- **Terrain:** a 92 × 112 heightfield (one value per 4 × 4 pixels), made from 3 octaves of value noise: smoother than the web version, with contours twice as far apart, so it reads on a small screen.
 - **Per frame, per grid point:** the contour value, plus how fast it changes per pixel (the shader's `fwidth`), stored as an inverse.
 - **Per pixel:** interpolate those with integer adds. The distance to the nearest contour then comes from one multiply, and table lookups give line strength, water tint, the hatch lines and the shoreline. Both cores draw rows. Core 0 also sends each frame to the panel, so the split between them adjusts itself every frame until both cores finish together.
 - **Water:** the same virtual-pipe shallow-water model as the web version, on a half-resolution grid (8 × 8 pixel cells), stepped twice per 1/60 s. Each frame, the water's surface is interpolated back onto the fine terrain, so the shoreline follows the contours.
 
-In Espressif's ESP32-S3 emulator, a frame takes about 8 million instructions on dry land and about 16 million with water, plus about 0.5 million per water step. That suggests roughly 30 fps dry and 18–20 fps with water on the board. The real numbers are printed over USB serial.
+In Espressif's ESP32-S3 emulator, a frame takes about 10 million instructions on dry land and about 18 million with water, plus about 0.5 million per water step. That suggests roughly 25–30 fps dry and 15–20 fps with water on the board. The real numbers are printed over USB serial.
 
 | file | what |
 |---|---|

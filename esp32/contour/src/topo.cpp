@@ -11,11 +11,14 @@
 namespace topo {
 
 // ---- look ----
-static constexpr float CI = 0.05f;            // height between contour lines (index line every 5th)
+static constexpr float CI = 0.1f;             // height between contour lines (index line every 5th)
 static constexpr float OFF = 5 * CI;          // keeps contour values positive (heights go down to -0.1)
 static constexpr float LW = 1.25f;             // line weight (the web version's device-pixel ratio)
 static constexpr float HATCH_PER = 8.f;       // px between the water's hatch lines
-static const uint8_t PAPER[3] = {14, 15, 16}, INK[3] = {232, 233, 232}, WATER[3] = {142, 154, 161};
+static const uint8_t PAPER[3] = {14, 15, 16}, INK[3] = {232, 233, 232}, WATER[3] = {88, 136, 170};
+// ground shading by height: near black in the lows, mid grey on the peaks
+static const uint8_t LOW[3] = {6, 7, 8}, HIGH[3] = {118, 120, 120};
+static constexpr int ELEV = 32, TINTS = 16;   // colour table: [height 32][water tint 16][line 64]
 
 // ---- water ----
 static constexpr float C = 0.22f, D = 0.992f, K = 0.07f;   // K: tilt slope per water cell
@@ -64,7 +67,7 @@ bool Topo::begin(void *(*alloc)(size_t), uint32_t seed) {
     int32_t **is[] = {&nv, &ng, &nw, &nwg, &nhs};
     for (int32_t **p : is) if (!(*p = (int32_t *)alloc(sizeof(int32_t) * N))) return false;
     wetCell = (uint8_t *)alloc(N);
-    colorLUT = (uint16_t *)alloc(sizeof(uint16_t) * 32 * 64);
+    colorLUT = (uint16_t *)alloc(sizeof(uint16_t) * ELEV * TINTS * 64);
     tintLUT = (uint16_t *)alloc(sizeof(uint16_t) * 4096);
     ampLUT = (uint16_t *)alloc(sizeof(uint16_t) * 4096);
     mulLUT = (uint16_t *)alloc(sizeof(uint16_t) * 4096);
@@ -75,7 +78,7 @@ bool Topo::begin(void *(*alloc)(size_t), uint32_t seed) {
     for (int j = 0; j < GH; j++)
         for (int i = 0; i < GW; i++) {
             float f = 2.6f / GW, amp = 1, sum = 0;
-            for (int o = 0; o < 5; o++) { sum += amp * vnoise(i * f + 17.3f, j * f + 5.1f); f *= 2.03f; amp *= 0.5f; }
+            for (int o = 0; o < 3; o++) { sum += amp * vnoise(i * f + 17.3f, j * f + 5.1f); f *= 2.03f; amp *= 0.5f; }
             h[j * GW + i] = sum;
             if (sum < mn) mn = sum;
             if (sum > mx) mx = sum;
@@ -91,16 +94,19 @@ bool Topo::begin(void *(*alloc)(size_t), uint32_t seed) {
         float f = p / 256.f, hd = (0.5f - fabsf(f - 0.5f)) * HATCH_PER;
         hatchLUT[p] = (uint8_t)(255 * (1 - smooth(0.3f * LW, 0.9f * LW, hd)));
     }
-    for (int t = 0; t < 32; t++)                    // colour: paper tinted toward water, then ink on top
-        for (int a = 0; a < 64; a++) {
-            float tt = t / 31.f * 0.5f, aa = a / 63.f;
-            int c[3];
-            for (int ch = 0; ch < 3; ch++) {
-                float base = PAPER[ch] + (WATER[ch] - PAPER[ch]) * tt;
-                c[ch] = (int)(base + (INK[ch] - base) * aa + 0.5f);
+    for (int e = 0; e < ELEV; e++)                  // colour: ground grey by height, tinted toward
+        for (int t = 0; t < TINTS; t++)             // water, then the line's ink on top
+            for (int a = 0; a < 64; a++) {
+                float ee = e / (ELEV - 1.f), tt = t / (TINTS - 1.f) * 0.65f, aa = a / 63.f;
+                ee = ee * ee * (3 - 2 * ee) * 0.6f + ee * 0.4f;        // a little more contrast mid-range
+                int c[3];
+                for (int ch = 0; ch < 3; ch++) {
+                    float ground = LOW[ch] + (HIGH[ch] - LOW[ch]) * ee;
+                    float base = ground + (WATER[ch] - ground) * tt;
+                    c[ch] = (int)(base + (INK[ch] - base) * aa + 0.5f);
+                }
+                colorLUT[(e * TINTS + t) * 64 + a] = be565(c[0], c[1], c[2]);
             }
-            colorLUT[t * 64 + a] = be565(c[0], c[1], c[2]);
-        }
     buildLUTs();
     return true;
 }
@@ -110,8 +116,8 @@ void Topo::buildLUTs() {                           // depth-dependent water look
     for (int q = 0; q < 4096; q++) {
         float wd = q / 20480.f;
         float ws = smooth(0.0008f, 0.003f, wd) * wet, depth = fminf(wd / 0.18f, 1.f);
-        tintLUT[q] = (uint16_t)fminf(255.f, ws * (0.16f + 0.34f * depth) / 0.5f * 255.f);
-        ampLUT[q] = (uint16_t)(256 * ws * (0.16f + 0.26f * depth));
+        tintLUT[q] = (uint16_t)fminf(255.f, ws * (0.3f + 0.35f * depth) / 0.65f * 255.f);
+        ampLUT[q] = (uint16_t)(256 * ws * (0.1f + 0.16f * depth));
         mulLUT[q] = (uint16_t)(256 * (1 - 0.68f * ws));
     }
     for (int d = 0; d < 64; d++) {
@@ -184,7 +190,7 @@ void Topo::simStep(float tx, float ty) {
 
 void Topo::step() {
     if (touching) {                                // a soft round brush under the finger
-        const float r = 6.f, amt = 0.005f, inv = 1.f / (0.5f * r * r);
+        const float r = 10.f, amt = 0.011f, inv = 1.f / (0.5f * r * r);
         const int R = (int)ceilf(r * 1.8f);
         float sign = lowering ? -1.f : 1.f;
         float cx = (float)px / CELL - 0.5f, cy = (float)py / CELL - 0.5f;
@@ -266,6 +272,10 @@ void Topo::prepare() {
 void Topo::renderRows(uint16_t *fb, int y0, int y1) {
     int32_t rv[GW], rg[GW], rw[GW], rwg[GW], rhs[GW];
     const bool anyWet = wet > 0;
+    // height 0..1 -> 0..ELEV-1 straight from the contour value
+    const int32_t vOff = (int32_t)(OFF * 65536.f / CI);
+    const int32_t eMul = (int32_t)((ELEV - 1) * 65536.f * 256.f / (65536.f / CI));
+#define ELEV_OF(v) ({ int32_t e_ = (((v) - vOff) >> 8) * eMul >> 16; e_ < 0 ? 0 : e_ > ELEV - 1 ? ELEV - 1 : e_; })
     for (int y = y0; y < y1; y++) {
         int yy = y - CELL / 2, j = yy < 0 ? 0 : yy >> 2, ty = yy < 0 ? 0 : yy & 3;
         if (j >= GH - 1) { j = GH - 1; ty = 0; }
@@ -291,11 +301,12 @@ void Topo::renderRows(uint16_t *fb, int y0, int y1) {
                 for (int t = 0; t < n; t++, x++, v += dv, g += dg) {
                     uint32_t f = (uint32_t)v & 0xFFFF, dist = f < 32768 ? f : 65536 - f;
                     uint32_t d16 = (dist * (uint32_t)g) >> 16;
-                    if (d16 > 63) { out[x] = colorLUT[0]; continue; }
+                    const uint16_t *row = colorLUT + ELEV_OF(v) * (TINTS * 64);
+                    if (d16 > 63) { out[x] = row[0]; continue; }
                     uint32_t idx = (uint32_t)(v + 32768) >> 16;
                     uint32_t q = (idx * 52429u) >> 18;
                     uint32_t al = (idx - q * 5 == 0) ? majorLUT[d16] : minorLUT[d16];
-                    out[x] = colorLUT[al >> 2];
+                    out[x] = row[al >> 2];
                 }
             } else {
                 int32_t wv = rw[ia], dw = (rw[ib] - rw[ia]) >> 2;
@@ -321,7 +332,7 @@ void Topo::renderRows(uint16_t *fb, int y0, int y1) {
                         uint32_t sd = (ad * (uint32_t)wg) >> 16;
                         if (sd < 64 && shoreLUT[sd] > al) al = shoreLUT[sd];
                     }
-                    out[x] = colorLUT[(tintLUT[wq] >> 3) * 64 + (al >> 2)];
+                    out[x] = colorLUT[(ELEV_OF(v) * TINTS + (tintLUT[wq] >> 4)) * 64 + (al >> 2)];
                 }
             }
         }
@@ -342,5 +353,7 @@ void Topo::renderRows(uint16_t *fb, int y0, int y1) {
         }
     }
 }
+
+#undef ELEV_OF
 
 }  // namespace topo
