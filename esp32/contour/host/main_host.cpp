@@ -30,7 +30,7 @@ int main(int argc, char **argv) {
     for (int n = 0; n < 60 * 16; n++) {
         if (n == 30) t.hintAlpha(1);
         if (n == 60 * 2) t.hintAlpha(0);
-        if (n >= 60 * 2 && n < 60 * 4) t.press(184, 200, false);           // raise a hill
+        if (n >= 60 * 2 && n < 60 * 4) t.press(120 + (n - 120) * 1.2f, 200, false);   // drag a ridge
         if (n == 60 * 4) t.release();
         if (n >= 60 * 4 + 20 && n < 60 * 5) t.press(100, 340, true);       // dig a hole
         if (n == 60 * 5) t.release();

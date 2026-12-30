@@ -19,10 +19,10 @@
 #define PANEL_HZ 40000000          // QSPI clock; Waveshare's default. Try 80000000 for more fps.
 #endif
 #ifndef TILT_X
-#define TILT_X -1                   // flip (to 1) if the water runs the wrong way left / right
+#define TILT_X 1                    // flip to -1 if tipping right pours the water left
 #endif
 #ifndef TILT_Y
-#define TILT_Y -1                   // flip (to 1) if it runs the wrong way up / down
+#define TILT_Y 1                    // flip to -1 if tipping forward pours the water toward you
 #endif
 #define PANEL_BRIGHTNESS 200
 
@@ -67,8 +67,10 @@ static bool imuRead(float &ax, float &ay) {
     uint8_t b[6];
     if (!imuOk || !i2cRead(0x6B, 0x35, b, 6)) return false;
     int16_t x = (int16_t)(b[0] | (b[1] << 8)), y = (int16_t)(b[2] | (b[3] << 8));
-    ax = TILT_X * x / 8192.f;
-    ay = TILT_Y * -y / 8192.f;
+    // The sensor's axes are turned 90 degrees from the screen's: its y runs along the
+    // screen's width and its x along the height.
+    ax = TILT_X * -y / 8192.f;
+    ay = TILT_Y * x / 8192.f;
     return true;
 }
 

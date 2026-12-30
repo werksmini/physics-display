@@ -4,7 +4,7 @@
 
 The bare-bones topo sand table from [TopoVisualzer](https://werksmini.github.io/TopoVisualzer/bare/), ported to the **Waveshare ESP32-S3-Touch-AMOLED-1.8 (V2)**. It shows a contour map, shaded grey from near black in the lows to mid grey on the peaks, with an index line every fifth contour. You sculpt it with a finger and flood it with blue water.
 
-- **Press and hold** to raise the ground under your finger.
+- **Press and hold** to raise the ground under your finger. The brush is wide (about a third of the screen) and smooths as it goes, so you can see what you're shaping around your finger.
 - **Tap, then press and hold** to lower it. The board's touch chip only senses one finger, so this replaces the web version's two-finger press.
 - **Double-tap** to fill the map with water, halfway between the lowest and highest ground. Double-tap again to drain it.
 - **Tilt the board** to pour the water around. The way you're holding it when the water comes on counts as level.
@@ -31,7 +31,7 @@ pio device monitor         # fps over USB serial
 
 The setup is the same as [Adult Swim](../adult-swim/README.md): Arduino core 3.3 (pioarduino 55.03.313) and Arduino_GFX 1.7.0.
 
-**If the water pours the wrong way**, add `-DTILT_X=1` (left/right) or `-DTILT_Y=1` (up/down) to `build_flags` in `platformio.ini` and rebuild. The default is `-1` for both, which was right on the first real board.
+**If the water pours the wrong way**, add `-DTILT_X=-1` (left/right) or `-DTILT_Y=-1` (forward/back) to `build_flags` in `platformio.ini` and rebuild. The motion sensor sits turned 90 degrees from the screen, so its axes are swapped in `main.cpp`.
 
 ## How it works
 

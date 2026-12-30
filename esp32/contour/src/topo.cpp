@@ -78,7 +78,7 @@ bool Topo::begin(void *(*alloc)(size_t), uint32_t seed) {
     for (int j = 0; j < GH; j++)
         for (int i = 0; i < GW; i++) {
             float f = 2.6f / GW, amp = 1, sum = 0;
-            for (int o = 0; o < 3; o++) { sum += amp * vnoise(i * f + 17.3f, j * f + 5.1f); f *= 2.03f; amp *= 0.5f; }
+            for (int o = 0; o < 3; o++) { sum += amp * vnoise(i * f + 17.3f, j * f + 5.1f); f *= 2.03f; amp *= 0.4f; }
             h[j * GW + i] = sum;
             if (sum < mn) mn = sum;
             if (sum > mx) mx = sum;
@@ -189,17 +189,28 @@ void Topo::simStep(float tx, float ty) {
 }
 
 void Topo::step() {
-    if (touching) {                                // a soft round brush under the finger
-        const float r = 10.f, amt = 0.011f, inv = 1.f / (0.5f * r * r);
-        const int R = (int)ceilf(r * 1.8f);
+    if (touching) {
+        // A wide soft brush: raises (or lowers) the ground and smooths it at the same time,
+        // so dragging a finger leaves broad, clean slopes rather than lots of little rings.
+        const float r = 16.f, amt = 0.009f, inv = 1.f / (0.5f * r * r), smoothing = 0.35f;
+        const int R = (int)ceilf(r * 1.6f);
         float sign = lowering ? -1.f : 1.f;
         float cx = (float)px / CELL - 0.5f, cy = (float)py / CELL - 0.5f;
-        int i0 = (int)fmaxf(0, floorf(cx - R)), i1 = (int)fminf(GW - 1, ceilf(cx + R));
-        int j0 = (int)fmaxf(0, floorf(cy - R)), j1 = (int)fminf(GH - 1, ceilf(cy + R));
+        int i0 = (int)floorf(cx - R), i1 = (int)ceilf(cx + R), j0 = (int)floorf(cy - R), j1 = (int)ceilf(cy + R);
+        if (i0 < 0) i0 = 0;
+        if (j0 < 0) j0 = 0;
+        if (i1 > GW - 1) i1 = GW - 1;
+        if (j1 > GH - 1) j1 = GH - 1;
         for (int j = j0; j <= j1; j++)
             for (int i = i0; i <= i1; i++) {
-                float dx = i - cx, dy = j - cy, v = h[j * GW + i] + sign * amt * expf(-(dx * dx + dy * dy) * inv);
-                h[j * GW + i] = v < -0.1f ? -0.1f : v > 1.15f ? 1.15f : v;
+                int k = j * GW + i;
+                float dx = i - cx, dy = j - cy, g = expf(-(dx * dx + dy * dy) * inv);
+                float l = h[i > 0 ? k - 1 : k], rr = h[i < GW - 1 ? k + 1 : k];
+                float u = h[j > 0 ? k - GW : k], d = h[j < GH - 1 ? k + GW : k];
+                float v = h[k];
+                v += (0.25f * (l + rr + u + d) - v) * smoothing * g;
+                v += sign * amt * g;
+                h[k] = v < -0.1f ? -0.1f : v > 1.15f ? 1.15f : v;
             }
     }
     float tx = fmaxf(-0.87f, fminf(0.87f, ax - bx)), ty = fmaxf(-0.87f, fminf(0.87f, ay - by));   // ~60 degrees
