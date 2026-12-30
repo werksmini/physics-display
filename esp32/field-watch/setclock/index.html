@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Set the watch</title>
+<style>
+  :root { color-scheme: dark; --ink: #e9e9e6; --dim: #8a8b88; --line: #2a2b2c; }
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0d0e0f; color: var(--ink);
+         font: 15px/1.5 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { width: min(420px, 92vw); }
+  h1 { font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--dim); font-weight: 600; margin: 0 0 18px; }
+  .now { font: 600 44px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; letter-spacing: .02em; }
+  .date { color: var(--dim); margin: 6px 0 26px; }
+  button { font: inherit; font-weight: 600; padding: 12px 18px; border-radius: 10px; border: 1px solid var(--line);
+           background: #1a1b1c; color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--ink); color: #0d0e0f; border-color: var(--ink); }
+  button:disabled { opacity: .4; cursor: default; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; }
+  #log { margin-top: 22px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; min-height: 3em;
+         font: 13px/1.6 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--dim); white-space: pre-wrap; }
+  #log b { color: var(--ink); font-weight: 600; }
+  .note { color: var(--dim); font-size: 13px; margin-top: 18px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Field watch · set the time</h1>
+  <div class="now" id="now">--:--:--</div>
+  <div class="date" id="date"></div>
+  <div class="row">
+    <button class="primary" id="set">Connect and set time</button>
+    <button id="read" disabled>Read board time</button>
+  </div>
+  <div id="log">Plug the board in with USB, then click the button and pick its port.</div>
+  <p class="note">Needs Chrome or Edge on a computer (they can talk to USB serial devices). If the flasher page is still
+    connected to the board, click its Disconnect first.</p>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const stamp = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+setInterval(() => {
+  const d = new Date();
+  $("now").textContent = `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+  $("date").textContent = d.toLocaleDateString(undefined, { weekday: "long", year: "numeric", month: "long", day: "numeric" });
+}, 100);
+
+let port = null, writer = null;
+function log(html) { $("log").innerHTML = html; }
+
+async function readLines() {
+  const dec = new TextDecoderStream();
+  port.readable.pipeTo(dec.writable).catch(() => {});
+  const reader = dec.readable.getReader();
+  let buf = "";
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    buf += value;
+    let i;
+    while ((i = buf.indexOf("\n")) >= 0) {
+      const line = buf.slice(0, i).trim(); buf = buf.slice(i + 1);
+      if (line.startsWith("OK ")) log(`<b>Set.</b> The watch now reads ${line.slice(3)}.`);
+      else if (/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d/.test(line)) {
+        const board = new Date(line.slice(0, 19).replace(" ", "T"));
+        const off = Math.round((board - new Date()) / 1000);
+        log(`Board time: <b>${line}</b>\n${off === 0 ? "In step with this computer." : `${Math.abs(off)} s ${off > 0 ? "ahead" : "behind"}.`}`);
+      } else if (line.startsWith("ERR")) log(`<b>${line}</b>`);
+    }
+  }
+}
+
+async function connect() {
+  if (!("serial" in navigator)) { log("<b>This browser can't reach USB serial.</b> Open this page in Chrome or Edge on a computer."); return false; }
+  if (port) return true;
+  try {
+    port = await navigator.serial.requestPort({ filters: [{ usbVendorId: 0x303a }] });   // Espressif's USB
+    await port.open({ baudRate: 115200 });
+  } catch (e) { port = null; log(`<b>Not connected.</b> ${e.message}`); return false; }
+  writer = port.writable.getWriter();
+  readLines();
+  $("read").disabled = false;
+  return true;
+}
+const send = s => writer.write(new TextEncoder().encode(s + "\n"));
+
+$("set").onclick = async () => {
+  if (!(await connect())) return;
+  log("Waiting for the next whole second…");
+  // send right as a new second starts, so the watch's second hand lines up with this computer
+  const wait = 1000 - (Date.now() % 1000);
+  setTimeout(() => send("T " + stamp(new Date(Date.now() + 5))), wait);
+};
+$("read").onclick = async () => { if (await connect()) send("?"); };
+</script>
+</body>
+</html>
